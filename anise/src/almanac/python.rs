@@ -78,6 +78,83 @@ impl Almanac {
         format!("{self} (@{self:p})")
     }
 
+    /// Renders a self-contained HTML inspector card automatically inside Jupyter notebooks.
+    ///
+    /// :rtype: str
+    fn _repr_html_(&self) -> String {
+        self.to_html()
+    }
+
+    /// Renders a self-contained HTML inspector card for this Almanac.
+    ///
+    /// :rtype: str
+    #[pyo3(name = "to_html")]
+    fn py_to_html(&self) -> String {
+        self.to_html()
+    }
+
+    /// Renders a self-contained standalone HTML report (inspector + coverage timeline + trees).
+    ///
+    /// :rtype: str
+    #[pyo3(name = "to_html_report")]
+    fn py_to_html_report(&self) -> String {
+        self.to_html_report()
+    }
+
+    /// Renders interactive coverage timeline (Gantt) and kinematic hierarchy trees as HTML.
+    ///
+    /// :rtype: str
+    #[pyo3(name = "coverage_and_hierarchy_html")]
+    fn py_coverage_and_hierarchy_html(&self) -> String {
+        self.coverage_and_hierarchy_html()
+    }
+
+    /// Evaluates real states across a time span and renders interactive 2D/3D epoch analysis HTML.
+    #[pyo3(
+        name = "analysis_html",
+        signature = (
+            target_id,
+            observer_id,
+            frame_id = 1,
+            start_epoch = None,
+            end_epoch = None,
+            samples = 120,
+            time_scale = TimeScale::TDB,
+            location_id = None,
+        )
+    )]
+    #[allow(clippy::too_many_arguments)]
+    fn py_analysis_html(
+        &self,
+        target_id: NaifId,
+        observer_id: NaifId,
+        frame_id: NaifId,
+        start_epoch: Option<Epoch>,
+        end_epoch: Option<Epoch>,
+        samples: usize,
+        time_scale: TimeScale,
+        location_id: Option<NaifId>,
+    ) -> AlmanacResult<String> {
+        self.analysis_html(
+            target_id,
+            observer_id,
+            frame_id,
+            start_epoch,
+            end_epoch,
+            samples,
+            time_scale,
+            location_id,
+        )
+    }
+
+    /// Returns a helper object exposing `almanac.viz.coverage_and_hierarchy()` and
+    /// `almanac.viz.plot_analysis(...)` in Jupyter notebooks.
+    #[getter]
+    fn viz<'py>(slf: PyRef<'py, Self>, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let viz_mod = py.import("anise.viz")?;
+        viz_mod.getattr("_AlmanacViz")?.call1((slf,))
+    }
+
     /// Pretty prints the description of this Almanac, showing everything by default. Default time scale is TDB.
     /// If any parameter is set to true, then nothing other than that will be printed.
     ///

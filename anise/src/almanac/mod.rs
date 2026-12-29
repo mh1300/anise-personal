@@ -44,6 +44,7 @@ pub mod solar;
 pub mod spacecraft;
 pub mod spk;
 pub mod transform;
+pub mod viz;
 
 #[cfg(feature = "metaload")]
 pub mod metaload;

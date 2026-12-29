@@ -150,7 +150,19 @@ fn main() -> Result<(), CliErrors> {
                 }
             }
         }
-        Actions::Inspect { file } => {
+        Actions::Inspect { file, html } => {
+            if let Some(html_path) = html {
+                let path_str = file.to_str().ok_or_else(|| CliErrors::ArgumentError {
+                    arg: format!("non-UTF-8 path: {file:?}"),
+                })?;
+                let almanac = Almanac::new(path_str).map_err(|e| CliErrors::ArgumentError {
+                    arg: format!("failed to load {path_str}: {e}"),
+                })?;
+                std::fs::write(&html_path, almanac.to_html_report()).context(FilePersistSnafu)?;
+                info!("Wrote HTML report to {}", html_path.display());
+                return Ok(());
+            }
+
             let (bytes, file_record) = read_and_record(file.clone())?;
 
             match file_record.identification().context(CliFileRecordSnafu)? {

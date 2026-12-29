@@ -23,6 +23,9 @@ pub enum Actions {
     Inspect {
         /// Path to ANISE or NAIF file
         file: PathBuf,
+        /// Optional output path to write a standalone HTML report (inspector + coverage + trees)
+        #[arg(long)]
+        html: Option<PathBuf>,
     },
     /// Convert the provided KPL files into ANISE datasets
     ConvertTpc {

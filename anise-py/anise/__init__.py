@@ -18,7 +18,7 @@ from anise._anise import (
     __author__,
 )
 from .analysis import ReportScalars as PyReportScalars
-from . import analysis, astro, rotation, time
+from . import analysis, astro, rotation, time, viz
 
 __all__ = [
     # modules
@@ -28,6 +28,7 @@ __all__ = [
     "time",
     "rotation",
     "utils",
+    "viz",
     # root
     "Aberration",
     "Almanac",
