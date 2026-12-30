@@ -1,0 +1,90 @@
+[tools]
+# Do not add `python` here — uv manages Python interpreters directly.
+uv = "latest"
+rust = { version = "stable", components = ["rustfmt", "clippy"] }
+cmake = "latest" # needed to build aws-lc-rs (note: build-essential, pkg-config, libssl-dev, and tcsh are OS packages)
+# Optional tools used by specific parts of this repo:
+# bazel = "7.4.0" # matches .bazelversion
+# trunk = "latest" # for anise-gui WASM builds (also add wasm32-unknown-unknown target to rust)
+
+[settings]
+# Automatically create and activate anise-py/.venv via uv when entering anise-py/
+python.uv_venv_auto = "create|source"
+
+[env]
+# Force uv to manage Python interpreters rather than falling back to system Python
+UV_PYTHON_PREFERENCE = "only-managed"
+UV_PYTHON_DOWNLOADS = "automatic"
+# Pinned to 3.14 for PyO3 0.29 compatibility (satisfies anise-py/pyproject.toml requires-python >=3.12)
+UV_PYTHON = "3.14"
+
+[tasks.setup]
+description = "Download test data, build CSPICE, and sync the Python environment"
+depends = ["data:download", "cspice:setup", "py:sync"]
+
+[tasks."data:download"]
+description = "Download test ephemeris and kernel data into data/"
+run = "sh download_test_data.sh"
+
+[tasks."cspice:setup"]
+description = "Download and build CSPICE into ./cspice/ (requires tcsh and C build tools)"
+sources = ["dev-env-setup.sh"]
+outputs = ["cspice/lib/libcspice.a"]
+run = "sh dev-env-setup.sh"
+
+[tasks."rust:check"]
+description = "Type-check the core Rust workspace crates"
+run = "cargo check --workspace --exclude anise-gui --exclude anise-py"
+
+[tasks."rust:test"]
+description = "Run Rust workspace tests"
+env = { LAGRANGE_BSP = "gmat-lagrange.bsp" }
+run = "cargo test --workspace --exclude anise-gui --exclude anise-py"
+
+[tasks."rust:fmt"]
+description = "Check Rust formatting"
+run = "cargo fmt --all -- --check"
+
+[tasks."rust:clippy"]
+description = "Run Clippy lints on anise"
+run = "cargo clippy -p anise -- -D warnings"
+
+[tasks."gui:build"]
+description = "Build the native anise-gui release binary"
+run = "cargo build --release --bin anise-gui --workspace --exclude anise-py"
+
+[tasks."py:sync"]
+description = "Install Python environment and dev dependencies with uv"
+dir = "anise-py"
+run = "uv sync --group dev"
+
+[tasks."py:build"]
+description = "Build and install the anise-py extension module in editable mode"
+dir = "anise-py"
+run = "uv run maturin develop"
+
+[tasks."py:test"]
+description = "Build anise-py and run pytest"
+dir = "anise-py"
+depends = ["py:build"]
+run = "uv run --no-sync pytest"
+
+[tasks."py:lint"]
+description = "Lint anise-py with ruff"
+dir = "anise-py"
+run = "uv run ruff check ."
+
+[tasks."py:stubs"]
+description = "Regenerate and format .pyi type stubs for anise-py"
+dir = "anise-py"
+depends = ["py:build"]
+run = [
+    "uv run --no-sync python generate_stubs.py anise anise/__init__.pyi --ruff",
+    "uv run --no-sync python generate_stubs.py anise.astro anise/astro.pyi --ruff",
+    "uv run --no-sync python generate_stubs.py anise.time anise/time.pyi --ruff",
+    "uv run --no-sync python generate_stubs.py anise.constants anise/constants.pyi --ruff",
+    "uv run --no-sync python generate_stubs.py anise.utils anise/utils.pyi --ruff",
+    "uv run --no-sync python generate_stubs.py anise.rotation anise/rotation.pyi --ruff",
+    "uv run --no-sync python generate_stubs.py anise.analysis anise/analysis.pyi --ruff",
+    "uv run --no-sync python generate_stubs.py anise.instrument anise/instrument.pyi --ruff",
+]
