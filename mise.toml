@@ -36,6 +36,10 @@ run = "sh dev-env-setup.sh"
 description = "Type-check the core Rust workspace crates"
 run = "cargo check --workspace --exclude anise-gui --exclude anise-py"
 
+[tasks."rust:build"]
+description = "Build the core Rust workspace crates"
+run = "cargo build --workspace --exclude anise-gui --exclude anise-py"
+
 [tasks."rust:test"]
 description = "Run Rust workspace tests"
 env = { LAGRANGE_BSP = "gmat-lagrange.bsp" }
